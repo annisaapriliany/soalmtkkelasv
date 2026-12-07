@@ -1,0 +1,930 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Clock, 
+  CheckCircle, 
+  XCircle, 
+  AlertCircle, 
+  FileText, 
+  Award, 
+  User, 
+  Calendar, 
+  ChevronLeft, 
+  ChevronRight, 
+  Send, 
+  RotateCcw, 
+  Printer, 
+  BookOpen, 
+  Check, 
+  HelpCircle 
+} from 'lucide-react';
+
+export default function App() {
+  // State Identitas Siswa
+  const [studentName, setStudentName] = useState('');
+  const [examDate, setExamDate] = useState(new Date().toISOString().split('T')[0]);
+  const [isExamStarted, setIsExamStarted] = useState(false);
+  const [isExamFinished, setIsExamFinished] = useState(false);
+
+  // Timer (45 Menit = 2700 Detik)
+  const TOTAL_TIME = 45 * 60;
+  const [timeLeft, setTimeLeft] = useState(TOTAL_TIME);
+
+  // Navigasi Soal
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+
+  // Jawaban Siswa
+  const [answersPG, setAnswersPG] = useState({});
+  const [answersUraian, setAnswersUraian] = useState({});
+
+  // Kunci Jawaban & Data Soal Pilihan Ganda
+  const questionsPG = [
+    {
+      id: 1,
+      question: "Perpustakaan sekolah memiliki 48.275 buku. Cara membaca bilangan tersebut adalah ....",
+      options: [
+        { key: "a", text: "Empat puluh delapan ribu dua ratus tujuh puluh lima" },
+        { key: "b", text: "Empat puluh delapan ribu tujuh ratus dua puluh lima" },
+        { key: "c", text: "Empat puluh delapan ribu dua puluh tujuh lima" },
+        { key: "d", text: "Empat puluh delapan ribu dua ratus tujuh belas" }
+      ],
+      correctKey: "a"
+    },
+    {
+      id: 2,
+      question: "Nilai angka 7 pada bilangan 75.832 adalah ....",
+      options: [
+        { key: "a", text: "7" },
+        { key: "b", text: "70" },
+        { key: "c", text: "700" },
+        { key: "d", text: "7.000" }
+      ],
+      correctKey: "d"
+    },
+    {
+      id: 3,
+      question: "Bilangan berikut yang nilainya paling besar adalah ....",
+      options: [
+        { key: "a", text: "24.875" },
+        { key: "b", text: "24.857" },
+        { key: "c", text: "24.785" },
+        { key: "d", text: "24.578" }
+      ],
+      correctKey: "a"
+    },
+    {
+      id: 4,
+      question: "Hasil dari 48.756 + 23.489 adalah ....",
+      options: [
+        { key: "a", text: "61.135" },
+        { key: "b", text: "62.145" },
+        { key: "c", text: "71.135" },
+        { key: "d", text: "72.245" }
+      ],
+      correctKey: "d"
+    },
+    {
+      id: 5,
+      question: "Hasil dari 703 × 46 adalah ....",
+      options: [
+        { key: "a", text: "28.238" },
+        { key: "b", text: "30.838" },
+        { key: "c", text: "32.338" },
+        { key: "d", text: "33.138" }
+      ],
+      correctKey: "c"
+    },
+    {
+      id: 6,
+      question: "Hasil dari 96.000 ÷ 24 adalah ....",
+      options: [
+        { key: "a", text: "3.000" },
+        { key: "b", text: "3.500" },
+        { key: "c", text: "4.000" },
+        { key: "d", text: "4.500" }
+      ],
+      correctKey: "c"
+    },
+    {
+      id: 7,
+      question: "Urutan bilangan berikut dari yang terkecil adalah ....",
+      options: [
+        { key: "a", text: "45.630, 54.603, 45.306, 54.036" },
+        { key: "b", text: "45.306, 45.630, 54.036, 54.603" },
+        { key: "c", text: "54.603, 54.036, 45.630, 45.306" },
+        { key: "d", text: "54.036, 45.630, 54.603, 45.306" }
+      ],
+      correctKey: "b"
+    },
+    {
+      id: 8,
+      question: "Pecahan yang nilainya paling besar adalah ....",
+      options: [
+        { key: "a", text: "1/5" },
+        { key: "b", text: "2/5" },
+        { key: "c", text: "3/5" },
+        { key: "d", text: "4/5" }
+      ],
+      correctKey: "d"
+    },
+    {
+      id: 9,
+      question: "Sebuah persegi panjang memiliki panjang 15 cm dan lebar 8 cm. Luasnya adalah ....",
+      options: [
+        { key: "a", text: "46 cm²" },
+        { key: "b", text: "100 cm²" },
+        { key: "c", text: "120 cm²" },
+        { key: "d", text: "130 cm²" }
+      ],
+      correctKey: "c"
+    },
+    {
+      id: 10,
+      question: "Pecahan 3/4 senilai dengan ....",
+      options: [
+        { key: "a", text: "6/12" },
+        { key: "b", text: "8/12" },
+        { key: "c", text: "9/12" },
+        { key: "d", text: "10/12" }
+      ],
+      correctKey: "c"
+    },
+    {
+      id: 11,
+      question: "Hasil dari 7/8 + 3/8 adalah ....",
+      options: [
+        { key: "a", text: "5/8" },
+        { key: "b", text: "7/8" },
+        { key: "c", text: "10/8" },
+        { key: "d", text: "1 1/4" }
+      ],
+      correctKey: "c" // Berdasarkan kunci dokumen guru (c. 10/8)
+    },
+    {
+      id: 12,
+      question: "Hasil dari 5/6 - 2/6 adalah ....",
+      options: [
+        { key: "a", text: "1/6" },
+        { key: "b", text: "3/6" },
+        { key: "c", text: "4/6" },
+        { key: "d", text: "7/6" }
+      ],
+      correctKey: "b"
+    },
+    {
+      id: 13,
+      question: "Tanda yang tepat untuk membandingkan 3/4 ... 5/8 adalah ....",
+      options: [
+        { key: "a", text: "<" },
+        { key: "b", text: ">" },
+        { key: "c", text: "=" },
+        { key: "d", text: "tidak dapat ditentukan" }
+      ],
+      correctKey: "b"
+    },
+    {
+      id: 14,
+      question: "Urutan pecahan dari yang terkecil adalah ....",
+      type: "image",
+      imageSvg: (
+        <div className="flex items-center justify-center space-x-3 my-4 p-4 bg-amber-50 rounded-xl border border-amber-200">
+          <div className="w-16 h-24 bg-pink-200 border-2 border-pink-400 rounded-lg shadow flex flex-col items-center justify-center font-bold text-xl text-pink-900">
+            <span>1</span>
+            <div className="w-8 h-0.5 bg-pink-900 my-1"></div>
+            <span>4</span>
+          </div>
+          <div className="w-16 h-24 bg-amber-200 border-2 border-amber-400 rounded-lg shadow flex flex-col items-center justify-center font-bold text-xl text-amber-900">
+            <span>1</span>
+            <div className="w-8 h-0.5 bg-amber-900 my-1"></div>
+            <span>2</span>
+          </div>
+          <div className="w-16 h-24 bg-purple-200 border-2 border-purple-400 rounded-lg shadow flex flex-col items-center justify-center font-bold text-xl text-purple-900">
+            <span>3</span>
+            <div className="w-8 h-0.5 bg-purple-900 my-1"></div>
+            <span>4</span>
+          </div>
+        </div>
+      ),
+      options: [
+        { key: "a", text: "1/2, 1/4, 3/4" },
+        { key: "b", text: "1/4, 1/2, 3/4" },
+        { key: "c", text: "3/4, 1/2, 1/4" },
+        { key: "d", text: "1/4, 3/4, 1/2" }
+      ],
+      correctKey: "b"
+    },
+    {
+      id: 15,
+      question: "Kelipatan persekutuan dari 4 dan 6 yang kurang dari 30 adalah ....",
+      options: [
+        { key: "a", text: "8, 12, 16, 24" },
+        { key: "b", text: "6, 12, 18, 24" },
+        { key: "c", text: "12, 18, 24" },
+        { key: "d", text: "12 dan 24" }
+      ],
+      correctKey: "d"
+    },
+    {
+      id: 16,
+      question: "Faktor dari 36 yang merupakan faktor persekutuan dari 36 dan 48 adalah ....",
+      options: [
+        { key: "a", text: "1, 2, 3, 4, 6, 12" },
+        { key: "b", text: "1, 2, 3, 6, 9, 18" },
+        { key: "c", text: "1, 3, 4, 6, 12, 18" },
+        { key: "d", text: "2, 4, 6, 8, 12" }
+      ],
+      correctKey: "a"
+    },
+    {
+      id: 17,
+      question: "Faktorisasi prima dari 60 adalah ....",
+      options: [
+        { key: "a", text: "2 × 3 × 5" },
+        { key: "b", text: "2² × 3 × 5" },
+        { key: "c", text: "2 × 3² × 5" },
+        { key: "d", text: "2² × 5²" }
+      ],
+      correctKey: "b"
+    },
+    {
+      id: 18,
+      question: "KPK dari 12 dan 18 adalah ....",
+      options: [
+        { key: "a", text: "24" },
+        { key: "b", text: "30" },
+        { key: "c", text: "36" },
+        { key: "d", text: "72" }
+      ],
+      correctKey: "c"
+    },
+    {
+      id: 19,
+      question: "FPB dari 48 dan 60 adalah ....",
+      options: [
+        { key: "a", text: "6" },
+        { key: "b", text: "8" },
+        { key: "c", text: "10" },
+        { key: "d", text: "12" }
+      ],
+      correctKey: "d"
+    },
+    {
+      id: 20,
+      question: "Sebuah segitiga memiliki panjang sisi 12 cm, 15 cm, dan 13 cm. Keliling segitiga tersebut adalah ....",
+      options: [
+        { key: "a", text: "35 cm" },
+        { key: "b", text: "40 cm" },
+        { key: "c", text: "45 cm" },
+        { key: "d", text: "50 cm" }
+      ],
+      correctKey: "b"
+    }
+  ];
+
+  // Data Soal Uraian
+  const questionsUraian = [
+    {
+      id: 21,
+      title: "Soal Uraian No. 21",
+      context: "Bu Tika membeli 12 buku tulis. Harga satu buku tulis Rp3.500,00.",
+      subQuestions: [
+        {
+          key: "21a",
+          question: "a. Berapa rupiah yang harus dibayar Bu Tika?",
+          keyAnswer: "Rp42.000,00 (Caranya: 12 × Rp3.500 = Rp42.000)"
+        },
+        {
+          key: "21b",
+          question: "b. Bu Tika membayar dengan uang Rp50.000,00. Berapa rupiah uang kembaliannya?",
+          keyAnswer: "Rp8.000,00 (Caranya: Rp50.000 - Rp42.000 = Rp8.000)"
+        }
+      ]
+    },
+    {
+      id: 22,
+      title: "Soal Uraian No. 22",
+      context: "Sebuah toko mempunyai 48 pensil dan 60 buku tulis. Semua barang itu akan dikemas ke dalam beberapa paket. Setiap paket berisi pensil dan buku tulis dengan jumlah yang sama.",
+      subQuestions: [
+        {
+          key: "22a",
+          question: "a. Berapa paket paling banyak yang dapat dibuat? Tuliskan caranya!",
+          keyAnswer: "12 paket (Mencari FPB dari 48 dan 60. FPB = 12)"
+        },
+        {
+          key: "22b",
+          question: "b. Berapa pensil dan berapa buku tulis dalam setiap paket?",
+          keyAnswer: "4 pensil (48 ÷ 12) dan 5 buku tulis (60 ÷ 12)"
+        }
+      ]
+    },
+    {
+      id: 23,
+      title: "Soal Uraian No. 23",
+      context: "Pak Dedi membeli 2 ½ liter cat putih dan 1 ¾ liter cat biru.",
+      subQuestions: [
+        {
+          key: "23a",
+          question: "a. Berapa liter cat yang dibeli Pak Dedi seluruhnya?",
+          keyAnswer: "4 ¼ liter (Caranya: 2 ½ + 1 ¾ = 2 ²/₄ + 1 ¾ = 3 ⁷/₄ = 4 ¼ liter)"
+        },
+        {
+          key: "23b",
+          question: "b. Sebanyak 2 ¼ liter cat dipakai untuk mengecat pagar. Berapa liter sisa cat Pak Dedi?",
+          keyAnswer: "2 liter (Caranya: 4 ¼ - 2 ¼ = 2 liter)"
+        }
+      ]
+    },
+    {
+      id: 24,
+      title: "Soal Uraian No. 24",
+      context: "Perhatikan gambar bangun gabungan persegi panjang dan segitiga sama kaki berikut!",
+      hasImage: true,
+      imageSvg: (
+        <div className="flex justify-center items-center my-4 p-4 bg-slate-50 rounded-xl border border-slate-200">
+          <svg width="260" height="180" viewBox="0 0 260 180" className="drop-shadow-sm">
+            {/* Segitiga */}
+            <polygon points="130,10 50,80 210,80" fill="#e0f2fe" stroke="#0284c7" strokeWidth="2.5" />
+            {/* Persegi Panjang */}
+            <rect x="50" y="80" width="160" height="80" fill="#f0f9ff" stroke="#0284c7" strokeWidth="2.5" />
+            {/* Garis Putus-Putus */}
+            <line x1="50" y1="80" x2="210" y2="80" stroke="#0369a1" strokeWidth="2" strokeDasharray="5,5" />
+            
+            {/* Label Dimensi */}
+            <text x="75" y="40" fontSize="14" fontWeight="bold" fill="#0369a1">10 cm</text>
+            <text x="15" y="125" fontSize="14" fontWeight="bold" fill="#0369a1">8 cm</text>
+            <text x="110" y="175" fontSize="14" fontWeight="bold" fill="#0369a1">12 cm</text>
+          </svg>
+        </div>
+      ),
+      subQuestions: [
+        {
+          key: "24a",
+          question: "a. Hitunglah keliling bangun gabungan tersebut!",
+          keyAnswer: "48 cm (Keliling = 12 + 8 + 10 + 10 + 8 = 48 cm)"
+        },
+        {
+          key: "24b",
+          question: "b. Dika mempunyai pita sepanjang 60 cm untuk mengelilingi tepi bangun. Berapa cm pita yang tersisa?",
+          keyAnswer: "12 cm (Sisa pita = 60 cm - 48 cm = 12 cm)"
+        }
+      ]
+    }
+  ];
+
+  // Total Jumlah Soal (20 PG + 4 Uraian = 24 Soal)
+  const totalQuestions = questionsPG.length + questionsUraian.length;
+
+  // Timer Effect
+  useEffect(() => {
+    let timer;
+    if (isExamStarted && !isExamFinished && timeLeft > 0) {
+      timer = setInterval(() => {
+        setTimeLeft(prev => {
+          if (prev <= 1) {
+            clearInterval(timer);
+            finishExam();
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    }
+    return () => clearInterval(timer);
+  }, [isExamStarted, isExamFinished, timeLeft]);
+
+  // Format Waktu MM:SS
+  const formatTime = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  // Mulai Ujian
+  const handleStartExam = (e) => {
+    e.preventDefault();
+    if (!studentName.trim()) {
+      alert("Harap masukkan nama siswa terlebih dahulu!");
+      return;
+    }
+    setIsExamStarted(true);
+  };
+
+  // Pilih Jawaban PG
+  const handleSelectPG = (questionId, optionKey) => {
+    setAnswersPG({
+      ...answersPG,
+      [questionId]: optionKey
+    });
+  };
+
+  // Input Jawaban Uraian
+  const handleInputUraian = (subKey, value) => {
+    setAnswersUraian({
+      ...answersUraian,
+      [subKey]: value
+    });
+  };
+
+  // Selesai Ujian
+  const finishExam = () => {
+    setIsExamFinished(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Perhitungan Nilai PG
+  const calculatePGScore = () => {
+    let correctCount = 0;
+    questionsPG.forEach(q => {
+      if (answersPG[q.id] === q.correctKey) {
+        correctCount++;
+      }
+    });
+    // Skor maksimal PG = 100 (tiap soal 5 poin)
+    const score = (correctCount / questionsPG.length) * 100;
+    return {
+      correctCount,
+      totalCount: questionsPG.length,
+      score: score.toFixed(1)
+    };
+  };
+
+  // Cek apakah soal sudah dijawab
+  const isQuestionAnswered = (index) => {
+    if (index < questionsPG.length) {
+      return !!answersPG[questionsPG[index].id];
+    } else {
+      const urIndex = index - questionsPG.length;
+      const ur = questionsUraian[urIndex];
+      return ur.subQuestions.some(sub => !!answersUraian[sub.key] && answersUraian[sub.key].trim() !== '');
+    }
+  };
+
+  // Reset / Ulang Ujian
+  const handleReset = () => {
+    if (window.confirm("Apakah Anda yakin ingin mengulang ujian dari awal?")) {
+      setIsExamStarted(false);
+      setIsExamFinished(false);
+      setTimeLeft(TOTAL_TIME);
+      setCurrentQuestionIndex(0);
+      setAnswersPG({});
+      setAnswersUraian({});
+    }
+  };
+
+  const scoreResult = isExamFinished ? calculatePGScore() : null;
+
+  return (
+    <div className="min-h-screen bg-slate-100 font-sans text-slate-800">
+      {/* HEADER UTAMA */}
+      <header className="bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white shadow-lg sticky top-0 z-50">
+        <div className="max-w-6xl mx-auto px-4 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
+          <div className="flex items-center space-x-3">
+            <div className="w-12 h-12 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center font-black text-2xl text-yellow-300 border border-white/30">
+              SD
+            </div>
+            <div>
+              <h1 className="font-extrabold text-lg md:text-xl tracking-wide uppercase leading-tight">
+                SDN CIHERANG
+              </h1>
+              <p className="text-xs md:text-sm text-blue-100 font-medium">
+                SUMATIF AKHIR SEMESTER I (SAS I) • T.P. 2026/2027
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center space-x-3 bg-white/10 px-4 py-2 rounded-xl backdrop-blur-sm border border-white/20">
+            <BookOpen className="w-5 h-5 text-yellow-300" />
+            <div className="text-right">
+              <div className="text-xs text-blue-100">Mata Pelajaran</div>
+              <div className="font-bold text-sm md:text-base">Matematika - Kelas V (Ganjil)</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* CONTAINER CONTENT */}
+      <main className="max-w-6xl mx-auto px-4 py-6">
+        {/* SCENARIO 1: FORM PENGISIAN DIRI (BELUM MULAI) */}
+        {!isExamStarted && (
+          <div className="max-w-xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200">
+            <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-6 text-white text-center">
+              <Award className="w-16 h-16 mx-auto mb-2 text-yellow-300 animate-bounce" />
+              <h2 className="text-2xl font-bold">Ujian Online SAS I</h2>
+              <p className="text-blue-100 text-sm mt-1">
+                Silakan isi data diri sebelum memulai ujian Matematika.
+              </p>
+            </div>
+
+            <form onSubmit={handleStartExam} className="p-6 space-y-5">
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                  <User className="w-4 h-4 text-blue-600" /> Nama Lengkap Siswa
+                </label>
+                <input 
+                  type="text" 
+                  required
+                  placeholder="Masukkan nama lengkap siswa..." 
+                  value={studentName} 
+                  onChange={(e) => setStudentName(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition text-base"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-blue-600" /> Tanggal Ujian
+                </label>
+                <input 
+                  type="date" 
+                  required
+                  value={examDate} 
+                  onChange={(e) => setExamDate(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition text-base"
+                />
+              </div>
+
+              <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 space-y-2">
+                <h4 className="font-semibold text-blue-900 text-sm flex items-center gap-2">
+                  <HelpCircle className="w-4 h-4 text-blue-600" /> Petunjuk Ujian:
+                </h4>
+                <ul className="text-xs text-blue-800 space-y-1.5 list-disc list-inside">
+                  <li>Jumlah soal: 20 Pilihan Ganda & 4 Soal Uraian.</li>
+                  <li>Waktu pengerjaan: <strong>45 Menit</strong>.</li>
+                  <li>Pilihlah salah satu jawaban yang paling tepat untuk pilihan ganda.</li>
+                  <li>Ketikkan jawaban beserta caranya pada kolom uraian.</li>
+                </ul>
+              </div>
+
+              <button 
+                type="submit" 
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 px-6 rounded-xl shadow-lg hover:shadow-xl transition flex items-center justify-center gap-2 text-lg"
+              >
+                Mulai Ujian Sekarang
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* SCENARIO 2: PROSES UJIAN */}
+        {isExamStarted && !isExamFinished && (
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            {/* PANEL SOAL UTAMA (3 KOLOM) */}
+            <div className="lg:col-span-3 space-y-4">
+              {/* ITEM SOAL PILIHAN GANDA */}
+              {currentQuestionIndex < questionsPG.length && (
+                <div className="bg-white rounded-2xl shadow-md border border-slate-200 p-6">
+                  <div className="flex items-center justify-between border-b pb-3 mb-4">
+                    <span className="bg-blue-100 text-blue-800 text-sm font-bold px-3 py-1 rounded-full">
+                      Pilihan Ganda • Soal No. {questionsPG[currentQuestionIndex].id}
+                    </span>
+                    <span className="text-xs text-slate-500">Bobot: 5 Poin</span>
+                  </div>
+
+                  <p className="text-base md:text-lg font-medium text-slate-800 mb-4 leading-relaxed">
+                    {questionsPG[currentQuestionIndex].question}
+                  </p>
+
+                  {/* Ilustrasi Gambar jika ada */}
+                  {questionsPG[currentQuestionIndex].type === 'image' && 
+                    questionsPG[currentQuestionIndex].imageSvg
+                  }
+
+                  {/* Pilihan Jawaban */}
+                  <div className="space-y-3 mt-4">
+                    {questionsPG[currentQuestionIndex].options.map((option) => {
+                      const isSelected = answersPG[questionsPG[currentQuestionIndex].id] === option.key;
+                      return (
+                        <button
+                          key={option.key}
+                          onClick={() => handleSelectPG(questionsPG[currentQuestionIndex].id, option.key)}
+                          className={`w-full text-left p-4 rounded-xl border-2 transition flex items-center gap-4 ${
+                            isSelected 
+                              ? 'border-blue-600 bg-blue-50 text-blue-900 font-semibold shadow-sm' 
+                              : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700'
+                          }`}
+                        >
+                          <span className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${
+                            isSelected ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-700'
+                          }`}>
+                            {option.key.toUpperCase()}
+                          </span>
+                          <span className="text-base flex-1">{option.text}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* ITEM SOAL URAIAN */}
+              {currentQuestionIndex >= questionsPG.length && (
+                <div className="bg-white rounded-2xl shadow-md border border-slate-200 p-6">
+                  {(() => {
+                    const uraianIndex = currentQuestionIndex - questionsPG.length;
+                    const qUraian = questionsUraian[uraianIndex];
+                    return (
+                      <div>
+                        <div className="flex items-center justify-between border-b pb-3 mb-4">
+                          <span className="bg-purple-100 text-purple-800 text-sm font-bold px-3 py-1 rounded-full">
+                            Bagian B • {qUraian.title}
+                          </span>
+                          <span className="text-xs text-slate-500">Soal Uraian</span>
+                        </div>
+
+                        <p className="text-base font-semibold text-slate-800 mb-3">
+                          {qUraian.context}
+                        </p>
+
+                        {/* Jika ada gambar visual */}
+                        {qUraian.hasImage && qUraian.imageSvg}
+
+                        <div className="space-y-6 mt-4">
+                          {qUraian.subQuestions.map((sub) => (
+                            <div key={sub.key} className="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                              <label className="block text-sm font-semibold text-slate-800 mb-2">
+                                {sub.question}
+                              </label>
+                              <textarea
+                                rows={3}
+                                value={answersUraian[sub.key] || ''}
+                                onChange={(e) => handleInputUraian(sub.key, e.target.value)}
+                                placeholder="Ketikkan jawaban dan cara penyelesaian Anda di sini..."
+                                className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:outline-none text-sm"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+
+              {/* TOMBOL NAVIGASI PREV & NEXT */}
+              <div className="flex items-center justify-between pt-2">
+                <button
+                  disabled={currentQuestionIndex === 0}
+                  onClick={() => setCurrentQuestionIndex(prev => prev - 1)}
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed font-medium text-slate-700 shadow-sm"
+                >
+                  <ChevronLeft className="w-5 h-5" /> Sebelumnya
+                </button>
+
+                {currentQuestionIndex < totalQuestions - 1 ? (
+                  <button
+                    onClick={() => setCurrentQuestionIndex(prev => prev + 1)}
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm transition"
+                  >
+                    Berikutnya <ChevronRight className="w-5 h-5" />
+                  </button>
+                ) : (
+                  <button
+                    onClick={finishExam}
+                    className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold shadow-md transition"
+                  >
+                    <Send className="w-5 h-5" /> Selesaikan Ujian
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* SIDEBAR NAVIGASI & TIMER (1 KOLOM) */}
+            <div className="space-y-4">
+              {/* BOARD INFORMASI & TIMER */}
+              <div className="bg-white p-5 rounded-2xl shadow-md border border-slate-200">
+                <div className="flex items-center justify-between mb-3 border-b pb-3">
+                  <div className="text-xs text-slate-500 font-medium">Sisa Waktu</div>
+                  <div className="flex items-center gap-1.5 text-red-600 font-mono font-bold text-lg bg-red-50 px-3 py-1 rounded-lg border border-red-100">
+                    <Clock className="w-4 h-4 animate-pulse" />
+                    {formatTime(timeLeft)}
+                  </div>
+                </div>
+
+                <div className="text-sm">
+                  <div className="font-semibold text-slate-800">{studentName}</div>
+                  <div className="text-xs text-slate-500">Kelas V • SDN Ciherang</div>
+                </div>
+              </div>
+
+              {/* KOTAK NOMOR SOAL */}
+              <div className="bg-white p-5 rounded-2xl shadow-md border border-slate-200">
+                <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">
+                  Navigasi Soal
+                </h3>
+                <div className="grid grid-cols-5 gap-2">
+                  {Array.from({ length: totalQuestions }).map((_, idx) => {
+                    const isAnswered = isQuestionAnswered(idx);
+                    const isCurrent = idx === currentQuestionIndex;
+                    const isUraian = idx >= questionsPG.length;
+
+                    return (
+                      <button
+                        key={idx}
+                        onClick={() => setCurrentQuestionIndex(idx)}
+                        className={`h-10 rounded-lg text-sm font-bold flex items-center justify-center transition border ${
+                          isCurrent
+                            ? 'ring-2 ring-blue-600 ring-offset-1 border-blue-600 bg-blue-600 text-white'
+                            : isAnswered
+                            ? isUraian ? 'bg-purple-600 text-white border-purple-600' : 'bg-green-600 text-white border-green-600'
+                            : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300'
+                        }`}
+                      >
+                        {idx + 1}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* KETERANGAN LEGENDA */}
+                <div className="mt-4 pt-3 border-t text-xs space-y-1.5 text-slate-600">
+                  <div className="flex items-center gap-2">
+                    <span className="w-3 h-3 bg-green-600 rounded-sm"></span> PG Terjawab
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-3 h-3 bg-purple-600 rounded-sm"></span> Uraian Terjawab
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-3 h-3 bg-slate-200 border border-slate-400 rounded-sm"></span> Belum Diisi
+                  </div>
+                </div>
+
+                <button
+                  onClick={finishExam}
+                  className="w-full mt-4 bg-green-600 hover:bg-green-700 text-white text-sm font-bold py-2.5 rounded-xl shadow transition flex items-center justify-center gap-2"
+                >
+                  <CheckCircle className="w-4 h-4" /> Kirim & Selesai
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* SCENARIO 3: HASIL & RINGKASAN UJIAN (SETELAH SELESAI) */}
+        {isExamFinished && (
+          <div className="space-y-6">
+            {/* CARD SKOR AKHIR */}
+            <div className="bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200 p-6 md:p-8">
+              <div className="text-center border-b pb-6 mb-6">
+                <div className="inline-flex items-center justify-center w-20 h-20 bg-green-100 rounded-full mb-3 text-green-600">
+                  <Award className="w-10 h-10" />
+                </div>
+                <h2 className="text-2xl font-black text-slate-800">UJIAN SELESAI!</h2>
+                <p className="text-slate-500 text-sm mt-1">
+                  Hasil Ujian Sumatif Akhir Semester I (SAS I) Matematika
+                </p>
+
+                <div className="mt-4 inline-block bg-slate-50 border border-slate-200 rounded-xl px-6 py-2">
+                  <span className="text-xs text-slate-500 block">Nama Peserta</span>
+                  <span className="text-lg font-bold text-slate-800">{studentName}</span>
+                </div>
+              </div>
+
+              {/* STATISTIK NILAI */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                <div className="bg-blue-50 border border-blue-200 rounded-2xl p-5 text-center">
+                  <span className="text-xs font-bold text-blue-600 uppercase tracking-wide">
+                    Nilai Pilihan Ganda
+                  </span>
+                  <div className="text-4xl font-black text-blue-700 my-1">
+                    {scoreResult.score} <span className="text-lg text-blue-500 font-normal">/ 100</span>
+                  </div>
+                  <p className="text-xs text-blue-600">Jawaban Benar: {scoreResult.correctCount} dari 20 Soal</p>
+                </div>
+
+                <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 text-center">
+                  <span className="text-xs font-bold text-emerald-600 uppercase tracking-wide">
+                    Jawaban Benar (PG)
+                  </span>
+                  <div className="text-4xl font-black text-emerald-700 my-1">
+                    {scoreResult.correctCount}
+                  </div>
+                  <p className="text-xs text-emerald-600">Soal Pilihan Ganda</p>
+                </div>
+
+                <div className="bg-rose-50 border border-rose-200 rounded-2xl p-5 text-center">
+                  <span className="text-xs font-bold text-rose-600 uppercase tracking-wide">
+                    Jawaban Salah (PG)
+                  </span>
+                  <div className="text-4xl font-black text-rose-700 my-1">
+                    {questionsPG.length - scoreResult.correctCount}
+                  </div>
+                  <p className="text-xs text-rose-600">Soal Pilihan Ganda</p>
+                </div>
+              </div>
+
+              {/* ACTION BUTTONS */}
+              <div className="flex flex-wrap items-center justify-center gap-4 border-t pt-6">
+                <button
+                  onClick={() => window.print()}
+                  className="flex items-center gap-2 bg-slate-800 hover:bg-slate-900 text-white font-bold px-6 py-3 rounded-xl shadow transition"
+                >
+                  <Printer className="w-5 h-5" /> Cetak Hasil / Save PDF
+                </button>
+                <button
+                  onClick={handleReset}
+                  className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-3 rounded-xl shadow transition"
+                >
+                  <RotateCcw className="w-5 h-5" /> Ulang Ujian
+                </button>
+              </div>
+            </div>
+
+            {/* EVALUASI PILIHAN GANDA */}
+            <div className="bg-white rounded-2xl shadow-md border border-slate-200 p-6">
+              <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2 border-b pb-3">
+                <CheckCircle className="w-5 h-5 text-blue-600" /> Evaluasi & Pembahasan Pilihan Ganda
+              </h3>
+
+              <div className="space-y-4">
+                {questionsPG.map((q, idx) => {
+                  const studentAns = answersPG[q.id];
+                  const isCorrect = studentAns === q.correctKey;
+
+                  return (
+                    <div 
+                      key={q.id} 
+                      className={`p-4 rounded-xl border ${
+                        isCorrect ? 'border-green-200 bg-green-50/50' : 'border-rose-200 bg-rose-50/50'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="font-bold text-slate-700 text-sm mb-1">
+                          Soal No. {idx + 1}
+                        </div>
+                        {isCorrect ? (
+                          <span className="flex items-center gap-1 text-xs font-bold text-green-700 bg-green-100 px-2.5 py-1 rounded-md">
+                            <Check className="w-3.5 h-3.5" /> Benar (+5)
+                          </span>
+                        ) : (
+                          <span className="flex items-center gap-1 text-xs font-bold text-rose-700 bg-rose-100 px-2.5 py-1 rounded-md">
+                            <XCircle className="w-3.5 h-3.5" /> Salah (0)
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="text-sm font-medium text-slate-800 my-2">{q.question}</p>
+
+                      <div className="text-xs space-y-1 mt-2 bg-white/80 p-3 rounded-lg border border-slate-200">
+                        <div className="text-slate-600">
+                          <strong>Jawaban Anda:</strong> {studentAns ? `${studentAns.toUpperCase()}. ${q.options.find(o => o.key === studentAns)?.text}` : 'Tidak dijawab'}
+                        </div>
+                        <div className="text-green-700 font-semibold">
+                          <strong>Kunci Jawaban:</strong> {q.correctKey.toUpperCase()}. {q.options.find(o => o.key === q.correctKey)?.text}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* REVIEW JAWABAN URAIAN SISWA VS KUNCI */}
+            <div className="bg-white rounded-2xl shadow-md border border-slate-200 p-6">
+              <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2 border-b pb-3">
+                <FileText className="w-5 h-5 text-purple-600" /> Review Jawaban Uraian & Kunci Jawaban Guru
+              </h3>
+
+              <div className="space-y-6">
+                {questionsUraian.map((q) => (
+                  <div key={q.id} className="border border-slate-200 rounded-xl p-4 bg-slate-50">
+                    <h4 className="font-bold text-slate-800 text-base mb-1">{q.title}</h4>
+                    <p className="text-sm text-slate-600 mb-3">{q.context}</p>
+
+                    {q.hasImage && q.imageSvg}
+
+                    <div className="space-y-4 mt-3">
+                      {q.subQuestions.map((sub) => (
+                        <div key={sub.key} className="bg-white p-3.5 rounded-lg border border-slate-200">
+                          <div className="text-xs font-bold text-purple-900 mb-1">{sub.question}</div>
+                          
+                          <div className="text-xs text-slate-700 mb-2 p-2 bg-slate-100 rounded border border-slate-200">
+                            <strong className="text-slate-900 block">Jawaban Siswa:</strong>
+                            {answersUraian[sub.key] ? (
+                              <span className="whitespace-pre-wrap">{answersUraian[sub.key]}</span>
+                            ) : (
+                              <span className="text-rose-500 italic">(Belum Diisi)</span>
+                            )}
+                          </div>
+
+                          <div className="text-xs text-emerald-800 p-2 bg-emerald-50 rounded border border-emerald-200">
+                            <strong>Kunci Jawaban & Cara Guru:</strong> {sub.keyAnswer}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* FOOTER HAK CIPTA */}
+      <footer className="mt-12 bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500">
+        <div className="max-w-6xl mx-auto px-4">
+          <p>© 2026 SDN Ciherang • Aplikasi Ujian Online Matematika SAS I Kelas V</p>
+        </div>
+      </footer>
+    </div>
+  );
+}
